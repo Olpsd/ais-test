@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тест: Основы научных исследований</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --text:#1d2330; --muted:#677084; --line:#e2e5ea;
+    --accent:#2f6fdf; --accent-soft:#e8f0fd; --ok:#1f8a4c; --ok-soft:#e5f5ec;
+    --bad:#c4372f; --bad-soft:#fbe9e7; --warn:#a86a00; --warn-soft:#fdf3df;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14171d; --card:#1d2129; --text:#e7e9ee; --muted:#9aa3b5; --line:#2e3440;
+      --accent:#6b9cff; --accent-soft:#22304a; --ok:#4cc584; --ok-soft:#173326;
+      --bad:#ff7a70; --bad-soft:#3a1f1d; --warn:#f0b54a; --warn-soft:#3a2f17;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+  .wrap{max-width:780px;margin:0 auto;padding:28px 16px 60px}
+  h1{font-size:1.55rem;margin:0 0 6px}
+  h2{font-size:1.2rem;margin:0 0 14px}
+  .sub{color:var(--muted);margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:16px}
+  .grid{display:grid;gap:10px}
+  .choice{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);
+    border-radius:10px;cursor:pointer;background:transparent;color:inherit;font:inherit;text-align:left;width:100%}
+  .choice:hover{border-color:var(--accent)}
+  .choice.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .choice.right{border-color:var(--ok);background:var(--ok-soft)}
+  .choice.wrong{border-color:var(--bad);background:var(--bad-soft)}
+  .choice[disabled]{cursor:default}
+  .letter{flex:0 0 26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;
+    font-size:.85rem;font-weight:600;color:var(--muted)}
+  .multi .letter{border-radius:6px}
+  .btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;
+    padding:10px 18px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--accent)}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .between{justify-content:space-between}
+  .tag{display:inline-block;font-size:.78rem;font-weight:600;padding:3px 9px;border-radius:999px;
+    background:var(--accent-soft);color:var(--accent);margin-right:6px}
+  .tag.warn{background:var(--warn-soft);color:var(--warn)}
+  .q{font-size:1.08rem;font-weight:600;margin:12px 0 16px;white-space:pre-line}
+  .qimg{display:block;max-width:100%;border-radius:10px;margin:0 0 16px;background:#fff;padding:6px}
+  .bar{height:6px;background:var(--line);border-radius:999px;overflow:hidden;margin:6px 0 18px}
+  .bar>i{display:block;height:100%;background:var(--accent);transition:width .25s}
+  .muted{color:var(--muted)}
+  .expl{margin-top:16px;padding:14px 16px;border-radius:10px;background:var(--accent-soft);font-size:.95rem}
+  .expl.ok{background:var(--ok-soft)} .expl.bad{background:var(--bad-soft)}
+  .note{margin-top:8px;font-size:.85rem;color:var(--warn)}
+  input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);
+    background:transparent;color:inherit;font:inherit}
+  input[type=text].right{border-color:var(--ok);background:var(--ok-soft)}
+  input[type=text].wrong{border-color:var(--bad);background:var(--bad-soft)}
+  select{padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;min-width:170px}
+  select.right{border-color:var(--ok);background:var(--ok-soft)} select.wrong{border-color:var(--bad);background:var(--bad-soft)}
+  .mrow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .mrow:last-child{border-bottom:0}
+  label.opt{display:flex;gap:10px;align-items:center;padding:7px 0;cursor:pointer}
+  .score{font-size:2.6rem;font-weight:700;margin:4px 0}
+  table{width:100%;border-collapse:collapse;font-size:.95rem}
+  th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+  .rev{border-left:4px solid var(--line);padding:10px 14px;margin:10px 0;border-radius:6px;background:var(--card)}
+  .rev.ok{border-color:var(--ok)} .rev.bad{border-color:var(--bad)}
+  .small{font-size:.88rem}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script src="questions.js"></script>
+<script>
+const app = document.getElementById("app");
+const LETTERS = "абвгдежз";
+let state = null;
+let settings = {mode:"train", secs:Object.keys(SECTIONS).map(Number), shuffleQ:true, onlyDoubt:false};
+
+/* ---------- утилиты ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
+const norm = s => String(s).toLowerCase().replace(/ё/g,"е").replace(/[.,;:!?"«»()]/g," ").replace(/\s+/g," ").trim();
+const isTF = q => q.t==="mc" && q.o.length===2;   // верно/неверно и пары — без перемешивания
+
+/* ---------- стартовый экран ---------- */
+function startScreen(){
+  const cnt = s => QUESTIONS.filter(q=>q.s===s).length;
+  const doubt = QUESTIONS.filter(q=>q.u).length;
+  app.innerHTML = `
+    <h1>Основы научных исследований</h1>
+    <p class="sub">Тренажёр к итоговому тесту: ${QUESTIONS.length} вопросов (100 основных и дополнительные из ФОС).</p>
+    <div class="card">
+      <h2>Режим</h2>
+      <label class="opt"><input type="radio" name="mode" value="train" ${settings.mode==="train"?"checked":""}>
+        <span><b>Тренировка</b> — правильный ответ и пояснение сразу после ответа</span></label>
+      <label class="opt"><input type="radio" name="mode" value="exam" ${settings.mode==="exam"?"checked":""}>
+        <span><b>Экзамен</b> — без подсказок, результат и разбор в конце</span></label>
+    </div>
+    <div class="card">
+      <h2>Разделы</h2>
+      ${Object.entries(SECTIONS).map(([k,v])=>`
+        <label class="opt"><input type="checkbox" class="sec" value="${k}" ${settings.secs.includes(+k)?"checked":""}>
+        <span>${esc(v)} <span class="muted small">· ${cnt(+k)}</span></span></label>`).join("")}
+      <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
+      <label class="opt"><input type="checkbox" id="shq" ${settings.shuffleQ?"checked":""}><span>Перемешать вопросы</span></label>
+      <label class="opt"><input type="checkbox" id="dbt" ${settings.onlyDoubt?"checked":""}>
+        <span>Только вопросы с пометкой «спорный» <span class="muted small">· ${doubt}</span></span></label>
+    </div>
+    <button class="btn" id="go">Начать</button>
+    <p class="small muted" style="margin-top:22px">Пометка <span class="tag warn">спорный</span> стоит там, где в исходнике нет ключа
+      и ответ можно трактовать по-разному. Такие ответы лучше сверить с конспектом или преподавателем.</p>`;
+  document.getElementById("go").onclick = () => {
+    settings.mode = document.querySelector("input[name=mode]:checked").value;
+    settings.secs = [...document.querySelectorAll(".sec:checked")].map(x=>+x.value);
+    settings.shuffleQ = document.getElementById("shq").checked;
+    settings.onlyDoubt = document.getElementById("dbt").checked;
+    let qs = QUESTIONS.filter(q=>settings.secs.includes(q.s) && (!settings.onlyDoubt || q.u));
+    if(!qs.length){ alertBox("Выбери хотя бы один раздел с вопросами."); return; }
+    begin(qs);
+  };
+}
+function alertBox(msg){
+  const n=document.createElement("div"); n.className="expl bad"; n.textContent=msg; app.appendChild(n);
+}
+
+function begin(qs){
+  if(settings.shuffleQ) qs = shuffle(qs);
+  qs = qs.map(q => {
+    if(q.t==="mc"||q.t==="multi") return {...q, order: isTF(q) ? q.o.map((_,i)=>i) : shuffle(q.o.map((_,i)=>i))};
+    if(q.t==="match") return {...q, iorder: shuffle(q.items.map((_,i)=>i))};
+    return {...q};
+  });
+  state = {qs, i:0, answers: qs.map(()=>({choice:null, multi:[], text:"", match:{}, checked:false}))};
+  render();
+}
+
+/* ---------- проверка ---------- */
+function answered(k){
+  const q=state.qs[k], a=state.answers[k];
+  if(q.t==="mc") return a.choice!==null;
+  if(q.t==="multi") return a.multi.length>0;
+  if(q.t==="text") return norm(a.text)!=="";
+  if(q.t==="match") return Object.keys(a.match).length===q.items.length;
+}
+function isCorrect(k){
+  const q=state.qs[k], a=state.answers[k];
+  if(q.t==="mc") return a.choice===q.c;
+  if(q.t==="multi") return a.multi.length===q.c.length && q.c.every(x=>a.multi.includes(x));
+  if(q.t==="text") return q.a.some(v=>norm(v)===norm(a.text));
+  if(q.t==="match") return q.items.every((it,i)=>a.match[i]===it[1]);
+}
+function rightText(q){
+  if(q.t==="mc") return q.o[q.c];
+  if(q.t==="multi") return q.c.map(i=>q.o[i]).join("; ");
+  if(q.t==="text") return q.a[0];
+  if(q.t==="match") return q.groups.map((g,gi)=>g+": "+q.items.filter(it=>it[1]===gi).map(it=>it[0]).join(", ")).join(" | ");
+}
+function yourText(q,a){
+  if(q.t==="mc") return a.choice===null?null:q.o[a.choice];
+  if(q.t==="multi") return a.multi.length?a.multi.map(i=>q.o[i]).join("; "):null;
+  if(q.t==="text") return norm(a.text)?a.text:null;
+  if(q.t==="match") return Object.keys(a.match).length? q.items.map((it,i)=>it[0]+" → "+(a.match[i]!==undefined?q.groups[a.match[i]]:"?")).join("; "):null;
+}
+
+/* ---------- экран вопроса ---------- */
+function render(){
+  const {qs,i} = state, q = qs[i], a = state.answers[i];
+  const train = settings.mode==="train";
+  const show = train && a.checked;             // показывать правильность
+  const done = state.answers.filter((x,k)=> train ? x.checked : answered(k)).length;
+  let body = "";
+
+  if(q.t==="mc"||q.t==="multi"){
+    body = `<div class="grid ${q.t==="multi"?"multi":""}">` + q.order.map((oi,pos)=>{
+      let cls="";
+      const picked = q.t==="mc" ? a.choice===oi : a.multi.includes(oi);
+      const good = q.t==="mc" ? oi===q.c : q.c.includes(oi);
+      if(show){ if(good) cls="right"; else if(picked) cls="wrong"; }
+      else if(picked) cls="sel";
+      return `<button class="choice ${cls}" data-oi="${oi}" ${show?"disabled":""}>
+        <span class="letter">${isTF(q)?"•":LETTERS[pos]}</span><span>${esc(q.o[oi])}</span></button>`;
+    }).join("") + `</div>`;
+  } else if(q.t==="text"){
+    const cls = show ? (isCorrect(i)?"right":"wrong") : "";
+    body = `<input type="text" id="ti" class="${cls}" placeholder="Впиши ответ…" value="${esc(a.text)}" ${show?"disabled":""} autocomplete="off">`;
+  } else if(q.t==="match"){
+    body = q.iorder.map(ii=>{
+      const it=q.items[ii], v=a.match[ii];
+      const cls = show ? (v===it[1]?"right":"wrong") : "";
+      return `<div class="mrow"><span>${esc(it[0])}</span>
+        <select data-ii="${ii}" class="${cls}" ${show?"disabled":""}>
+          <option value="">— выбрать —</option>
+          ${q.groups.map((g,gi)=>`<option value="${gi}" ${v===gi?"selected":""}>${esc(g)}</option>`).join("")}
+        </select></div>`;
+    }).join("");
+  }
+
+  const needCheckBtn = train && !a.checked && q.t!=="mc";
+  if(needCheckBtn) body += `<div class="row" style="margin-top:14px"><button class="btn" id="check">Проверить</button></div>`;
+
+  if(show){
+    const ok = isCorrect(i);
+    body += `<div class="expl ${ok?"ok":"bad"}"><b>${ok?"Верно!":"Неверно."}</b>
+      ${ok?"":`<div style="margin-top:6px">Правильный ответ: <b>${esc(rightText(q))}</b></div>`}
+      <div style="margin-top:6px">${esc(q.e)}</div>
+      ${q.u?`<div class="note">⚠ Спорный вопрос: в исходнике нет ключа, ответ проставлен по смыслу.</div>`:""}</div>`;
+  }
+
+  const isLast = i===qs.length-1;
+  app.innerHTML = `
+    <div class="row between"><span class="muted small">Вопрос ${i+1} из ${qs.length}</span>
+      <span class="muted small">${train?"Проверено":"Отвечено"}: ${done}/${qs.length}</span></div>
+    <div class="bar"><i style="width:${done/qs.length*100}%"></i></div>
+    <div class="card">
+      <span class="tag">№ ${esc(q.n)}</span>${q.t==="multi"?'<span class="tag">несколько ответов</span>':""}${q.t==="match"?'<span class="tag">соотнесение</span>':""}${q.u&&train?'<span class="tag warn">спорный</span>':""}
+      <div class="q">${esc(q.q)}</div>
+      ${q.img?`<img class="qimg" src="${q.img}" alt="Рисунок к вопросу">`:""}
+      ${body}
+    </div>
+    <div class="row between">
+      <button class="btn ghost" id="prev" ${i===0?"disabled":""}>← Назад</button>
+      <div class="row">
+        <button class="btn ghost" id="finish">Завершить</button>
+        ${isLast?"":`<button class="btn" id="next">Далее →</button>`}
+      </div>
+    </div>
+    <p class="small muted" style="margin-top:18px"><a href="#" id="home" style="color:var(--muted)">← В начало</a></p>`;
+
+  /* обработчики */
+  app.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{
+    const oi=+b.dataset.oi;
+    if(q.t==="mc"){ a.choice=oi; if(train) a.checked=true; }
+    else { a.multi = a.multi.includes(oi) ? a.multi.filter(x=>x!==oi) : [...a.multi,oi]; }
+    render();
+  });
+  const ti=document.getElementById("ti");
+  if(ti){ ti.oninput=()=>{a.text=ti.value;}; ti.onkeydown=e=>{ if(e.key==="Enter"){ if(needCheckBtn) doCheck(); else go(1);} };
+    if(!show) ti.focus(); }
+  app.querySelectorAll("select").forEach(s=>s.onchange=()=>{
+    const ii=+s.dataset.ii; if(s.value==="") delete a.match[ii]; else a.match[ii]=+s.value;
+  });
+  function doCheck(){ if(!answered(i)){ alertBox("Сначала дай ответ."); return; } a.checked=true; render(); }
+  const ch=document.getElementById("check"); if(ch) ch.onclick=doCheck;
+  document.getElementById("prev").onclick=()=>go(-1);
+  const nx=document.getElementById("next"); if(nx) nx.onclick=()=>go(1);
+  document.getElementById("home").onclick=e=>{e.preventDefault(); startScreen();};
+  document.getElementById("finish").onclick=()=>{
+    const left = state.answers.filter((_,k)=>!answered(k)).length;
+    if(left>0 && !state.warned){
+      state.warned=true;
+      alertBox(`Без ответа осталось вопросов: ${left}. Они будут засчитаны как неверные. Нажми «Завершить» ещё раз, чтобы увидеть результат.`);
+      return;
+    }
+    results();
+  };
+}
+function go(d){
+  const n = state.i + d;
+  if(n<0 || n>=state.qs.length) return;
+  state.i = n; render(); window.scrollTo(0,0);
+}
+
+/* ---------- результат ---------- */
+function results(){
+  const {qs} = state, total=qs.length;
+  const right = qs.filter((_,k)=>isCorrect(k)).length;
+  const pct = Math.round(right/total*100);
+  const grade = pct>=85?"отлично":pct>=70?"хорошо":pct>=50?"удовлетворительно":"нужно повторить";
+  const bySec = Object.keys(SECTIONS).map(Number).map(s=>{
+    const idx = qs.map((q,k)=>q.s===s?k:-1).filter(k=>k>=0);
+    return {s, n:idx.length, r:idx.filter(isCorrect).length};
+  }).filter(x=>x.n>0);
+
+  app.innerHTML = `
+    <h1>Результат</h1>
+    <div class="card">
+      <div class="score">${right} / ${total}</div>
+      <div class="muted">${pct}% · <b style="color:var(--text)">${grade}</b></div>
+      <table style="margin-top:16px"><tr><th>Раздел</th><th>Верно</th><th>%</th></tr>
+        ${bySec.map(x=>`<tr><td>${esc(SECTIONS[x.s])}</td><td>${x.r} / ${x.n}</td><td>${Math.round(x.r/x.n*100)}%</td></tr>`).join("")}
+      </table>
+      <div class="row" style="margin-top:18px">
+        <button class="btn" id="again">В начало</button>
+        <button class="btn ghost" id="wrongonly" ${right===total?"disabled":""}>Повторить только ошибки</button>
+      </div>
+    </div>
+    <h2>Разбор ответов</h2>
+    ${qs.map((q,k)=>{
+      const a=state.answers[k], ok=isCorrect(k), y=yourText(q,a);
+      return `<div class="rev ${ok?"ok":"bad"}"><div><b>№ ${esc(q.n)}.</b> ${esc(q.q)}</div>
+        <div class="small" style="margin-top:4px">Твой ответ: ${y===null?"<i>нет ответа</i>":esc(y)}</div>
+        ${ok?"":`<div class="small">Правильно: <b>${esc(rightText(q))}</b></div>`}
+        <div class="small muted" style="margin-top:4px">${esc(q.e)}</div>
+        ${q.u?`<div class="note">⚠ спорный — сверь с конспектом</div>`:""}</div>`;
+    }).join("")}`;
+  document.getElementById("again").onclick=startScreen;
+  const w=document.getElementById("wrongonly");
+  if(w) w.onclick=()=>begin(qs.filter((_,k)=>!isCorrect(k)).map(q=>QUESTIONS.find(x=>x.n===q.n)));
+  window.scrollTo(0,0);
+}
+
+startScreen();
+</script>
+</body>
+</html>
